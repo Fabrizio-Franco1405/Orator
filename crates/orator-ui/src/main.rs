@@ -1,3 +1,5 @@
+mod i18n;
+mod marketplace;
 mod process;
 mod settings;
 mod stt_bridge;
@@ -28,22 +30,6 @@ use tts_player::TtsPlayer;
 use voice::{NeuralVoiceDetector, VadUpdate};
 
 slint::include_modules!();
-
-fn resolve_i18n_code(label: &str) -> SharedString {
-    let code = match label {
-        "Español" => "es",
-        "English (UK)" => "en-GB",
-        "English (US)" => "en-US",
-        _ => {
-            if std::env::var("LANG").unwrap_or_default().starts_with("es") {
-                "es"
-            } else {
-                "en-US"
-            }
-        }
-    };
-    SharedString::from(code)
-}
 
 fn scan_installed_voices() -> Vec<String> {
     let dir = Path::new("models/voices");
@@ -150,8 +136,7 @@ fn main() -> Result<()> {
     {
         let mut saved = ui_settings.lock().unwrap();
         ui.global::<Theme>().set_active_theme(saved.theme_index);
-        ui.global::<I18n>()
-            .set_lang(resolve_i18n_code(&saved.ui_language));
+        i18n::apply_locale(&ui, &saved.ui_language);
         populate_hardware_and_voices(&ui, &mut saved);
     }
 
@@ -182,6 +167,389 @@ fn main() -> Result<()> {
             if let Ok(mut s) = st.lock() {
                 s.barge_in = enabled;
                 s.save();
+            }
+        });
+    }
+
+
+    // Poblar catálogo inicial de voces en Hub
+    let refresh_market_voices = |ui: &AppWindow, gender: &str, engine: &str| {
+        let items: Vec<MarketVoiceItem> = marketplace::curated_voice_catalog()
+            .into_iter()
+            .filter(|v| (gender == "All" || v.gender == gender) && (engine == "All" || v.engine == engine))
+            .map(|v| MarketVoiceItem {
+                id: SharedString::from(v.id),
+                name: SharedString::from(v.name),
+                engine: SharedString::from(v.engine),
+                style_tag: SharedString::from(v.style_tag),
+                accent: SharedString::from(v.accent),
+                gender: SharedString::from(v.gender),
+                description: SharedString::from(v.description),
+                download_url: SharedString::from(v.download_url),
+                config_url: SharedString::from(v.config_url),
+                has_preview: v.has_preview,
+                installed: v.installed,
+            })
+            .collect();
+        ui.set_market_voices(ModelRc::from(Rc::new(VecModel::from(items))));
+    };
+    refresh_market_voices(&ui, "All", "All");
+    {
+        let ui_init = ui.as_weak();
+        rt.spawn(async move {
+            if let Ok(list) = marketplace::search_hf_gguf_models("").await {
+                let count = list.len();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = ui_init.upgrade() {
+                        let items: Vec<MarketModelItem> = list
+                            .into_iter()
+                            .map(|m| MarketModelItem {
+                                repo_id: SharedString::from(m.repo_id),
+                                author: SharedString::from(m.author),
+                                downloads: SharedString::from(m.downloads.to_string()),
+                                likes: SharedString::from(m.likes.to_string()),
+                                tags: SharedString::from(m.tags),
+                            })
+                            .collect();
+                        ui.set_market_models(ModelRc::from(Rc::new(VecModel::from(items))));
+                        ui.set_market_status(SharedString::from(format!("Showing {count} popular GGUF repositories")));
+                    }
+                });
+            }
+        });
+    }
+    {
+        let ui_init = ui.as_weak();
+        rt.spawn(async move {
+            if let Ok(list) = marketplace::search_hf_gguf_models("").await {
+                let count = list.len();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = ui_init.upgrade() {
+                        let items: Vec<MarketModelItem> = list
+                            .into_iter()
+                            .map(|m| MarketModelItem {
+                                repo_id: SharedString::from(m.repo_id),
+                                author: SharedString::from(m.author),
+                                downloads: SharedString::from(m.downloads.to_string()),
+                                likes: SharedString::from(m.likes.to_string()),
+                                tags: SharedString::from(m.tags),
+                            })
+                            .collect();
+                        ui.set_market_models(ModelRc::from(Rc::new(VecModel::from(items))));
+                        ui.set_market_status(SharedString::from(format!("Showing {count} popular GGUF repositories")));
+                    }
+                });
+            }
+        });
+    }
+    {
+        let ui_init = ui.as_weak();
+        rt.spawn(async move {
+            if let Ok(list) = marketplace::search_hf_gguf_models("").await {
+                let count = list.len();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = ui_init.upgrade() {
+                        let items: Vec<MarketModelItem> = list
+                            .into_iter()
+                            .map(|m| MarketModelItem {
+                                repo_id: SharedString::from(m.repo_id),
+                                author: SharedString::from(m.author),
+                                downloads: SharedString::from(m.downloads.to_string()),
+                                likes: SharedString::from(m.likes.to_string()),
+                                tags: SharedString::from(m.tags),
+                            })
+                            .collect();
+                        ui.set_market_models(ModelRc::from(Rc::new(VecModel::from(items))));
+                        ui.set_market_status(SharedString::from(format!("Showing {count} popular GGUF repositories")));
+                    }
+                });
+            }
+        });
+    }
+
+    let search_seq = Arc::new(std::sync::atomic::AtomicU64::new(0));
+
+    // Búsqueda en vivo al escribir (debounce 350ms)
+    {
+        let ui_weak = ui.as_weak();
+        let rt_h = rt.handle().clone();
+        let seq_counter = search_seq.clone();
+        ui.on_search_models(move |query| {
+            let q = query.to_string();
+            let my_seq = seq_counter.fetch_add(1, Ordering::SeqCst) + 1;
+            let seq_check = seq_counter.clone();
+            let ui_bg = ui_weak.clone();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_market_status(SharedString::from("Searching Hugging Face..."));
+            }
+            rt_h.spawn(async move {
+                tokio::time::sleep(Duration::from_millis(180)).await;
+                if seq_check.load(Ordering::SeqCst) != my_seq {
+                    return;
+                }
+                match marketplace::search_hf_gguf_models(&q).await {
+                    Ok(list) => {
+                        if seq_check.load(Ordering::SeqCst) != my_seq {
+                            return;
+                        }
+                        let count = list.len();
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(ui) = ui_bg.upgrade() {
+                                let items: Vec<MarketModelItem> = list
+                                    .into_iter()
+                                    .map(|m| MarketModelItem {
+                                        repo_id: SharedString::from(m.repo_id),
+                                        author: SharedString::from(m.author),
+                                        downloads: SharedString::from(m.downloads.to_string()),
+                                        likes: SharedString::from(m.likes.to_string()),
+                                        tags: SharedString::from(m.tags),
+                                    })
+                                    .collect();
+                                ui.set_market_models(ModelRc::from(Rc::new(VecModel::from(items))));
+                                ui.set_market_status(SharedString::from(format!("Showing {count} GGUF repositories")));
+                            }
+                        });
+                    }
+                    Err(err) => {
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(ui) = ui_bg.upgrade() {
+                                ui.set_market_status(SharedString::from(err));
+                            }
+                        });
+                    }
+                }
+            });
+        });
+    }
+
+    // Vista detalle del modelo (README oficial + tabla de cuantizaciones)
+    {
+        let ui_weak = ui.as_weak();
+        let rt_h = rt.handle().clone();
+        ui.on_open_model_detail(move |repo| {
+            let repo_id = repo.to_string();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_detail_repo_id(SharedString::from(repo_id.as_str()));
+                ui.set_detail_stats(SharedString::from("Loading official Hugging Face data..."));
+                ui.set_detail_blocks(ModelRc::from(Rc::new(VecModel::from(vec![ReadmeBlockItem { kind: SharedString::from("text"), text: SharedString::from("Loading official README...") }]))));
+                ui.set_detail_quants(ModelRc::from(Rc::new(VecModel::from(Vec::<MarketQuantItem>::new()))));
+                ui.set_show_model_detail(true);
+            }
+            let ui_bg = ui_weak.clone();
+            rt_h.spawn(async move {
+                match marketplace::fetch_hf_model_details(&repo_id).await {
+                    Ok(det) => {
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(ui) = ui_bg.upgrade() {
+                                ui.set_detail_stats(SharedString::from(format!(
+                                    "{} downloads  •  {} likes  •  {} GGUF files",
+                                    det.downloads, det.likes, det.quants.len()
+                                )));
+                                let bitems: Vec<ReadmeBlockItem> = det
+                                    .blocks
+                                    .into_iter()
+                                    .map(|b| ReadmeBlockItem {
+                                        kind: SharedString::from(b.kind),
+                                        text: SharedString::from(b.text),
+                                    })
+                                    .collect();
+                                ui.set_detail_blocks(ModelRc::from(Rc::new(VecModel::from(bitems))));
+                                let qitems: Vec<MarketQuantItem> = det
+                                    .quants
+                                    .into_iter()
+                                    .map(|q| MarketQuantItem {
+                                        filename: SharedString::from(q.filename),
+                                        quant: SharedString::from(q.quant),
+                                        bits_label: SharedString::from(q.bits_label),
+                                        disk_label: SharedString::from(q.disk_label),
+                                        vram_label: SharedString::from(q.vram_label),
+                                        download_url: SharedString::from(q.download_url),
+                                        installed: q.installed,
+                                    })
+                                    .collect();
+                                ui.set_detail_quants(ModelRc::from(Rc::new(VecModel::from(qitems))));
+                            }
+                        });
+                    }
+                    Err(e) => {
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(ui) = ui_bg.upgrade() {
+                                ui.set_detail_blocks(ModelRc::from(Rc::new(VecModel::from(vec![ReadmeBlockItem { kind: SharedString::from("text"), text: SharedString::from(e) }]))));
+                            }
+                        });
+                    }
+                }
+            });
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_close_model_detail(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_show_model_detail(false);
+            }
+        });
+    }
+
+    // Descarga de modelo con barra de progreso y velocidad MB/s
+    {
+        let ui_weak = ui.as_weak();
+        let rt_h = rt.handle().clone();
+        ui.on_download_model(move |url, filename| {
+            let u = url.to_string();
+            let f = filename.to_string();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_download_active(true);
+                ui.set_download_progress(0.0);
+                ui.set_download_label(SharedString::from(format!("Starting download: {f}")));
+            }
+            let ui_bg = ui_weak.clone();
+            rt_h.spawn(async move {
+                let dest = marketplace::llm_models_dir().join(&f);
+                let ui_prog = ui_bg.clone();
+                let fname = f.clone();
+                let res = marketplace::download_with_progress(&u, &dest, move |pct, lbl| {
+                    let ui_p = ui_prog.clone();
+                    let msg = format!("{fname}  —  {lbl}");
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = ui_p.upgrade() {
+                            ui.set_download_progress(pct);
+                            ui.set_download_label(SharedString::from(msg));
+                        }
+                    });
+                })
+                .await;
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = ui_bg.upgrade() {
+                        ui.set_download_active(false);
+                        match res {
+                            Ok(()) => ui.set_market_status(SharedString::from(format!("Installed models/llm/{f}"))),
+                            Err(e) => ui.set_market_status(SharedString::from(e)),
+                        }
+                    }
+                });
+            });
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_delete_model(move |filename| {
+            let f = filename.to_string();
+            let res = marketplace::delete_llm_file(&f);
+            if let Some(ui) = ui_weak.upgrade() {
+                match res {
+                    Ok(()) => ui.set_market_status(SharedString::from(format!("Deleted {f}"))),
+                    Err(e) => ui.set_market_status(SharedString::from(e)),
+                }
+            }
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_filter_voices(move |g, e| {
+            if let Some(ui) = ui_weak.upgrade() {
+                let items: Vec<MarketVoiceItem> = marketplace::curated_voice_catalog()
+                    .into_iter()
+                    .filter(|v| (g.as_str() == "All" || v.gender == g.as_str()) && (e.as_str() == "All" || v.engine == e.as_str()))
+                    .map(|v| MarketVoiceItem {
+                        id: SharedString::from(v.id),
+                        name: SharedString::from(v.name),
+                        engine: SharedString::from(v.engine),
+                        style_tag: SharedString::from(v.style_tag),
+                        accent: SharedString::from(v.accent),
+                        gender: SharedString::from(v.gender),
+                        description: SharedString::from(v.description),
+                        download_url: SharedString::from(v.download_url),
+                        config_url: SharedString::from(v.config_url),
+                        has_preview: v.has_preview,
+                        installed: v.installed,
+                    })
+                    .collect();
+                ui.set_market_voices(ModelRc::from(Rc::new(VecModel::from(items))));
+            }
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        let rt_h = rt.handle().clone();
+        ui.on_download_voice(move |id, engine, url, cfg_url| {
+            let vid = id.to_string();
+            let eng = engine.to_string();
+            let u = url.to_string();
+            let c = cfg_url.to_string();
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_download_active(true);
+                ui.set_download_progress(0.0);
+                ui.set_download_label(SharedString::from(format!("Installing voice {vid}...")));
+            }
+            let ui_bg = ui_weak.clone();
+            rt_h.spawn(async move {
+                let dest = if eng == "Orpheus-TTS" {
+                    marketplace::tts_models_dir().join("orpheus-3b-0.1-ft-q4_k_m.gguf")
+                } else if eng == "Kokoro-82M" {
+                    marketplace::tts_models_dir().join("kokoro-v1.0.onnx")
+                } else {
+                    marketplace::voices_dir().join(format!("{vid}.onnx"))
+                };
+                let ui_prog = ui_bg.clone();
+                let vname = vid.clone();
+                let mut res = marketplace::download_with_progress(&u, &dest, move |pct, lbl| {
+                    let ui_p = ui_prog.clone();
+                    let msg = format!("{vname}  —  {lbl}");
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = ui_p.upgrade() {
+                            ui.set_download_progress(pct);
+                            ui.set_download_label(SharedString::from(msg));
+                        }
+                    });
+                })
+                .await;
+                if res.is_ok() && !c.is_empty() {
+                    let cfg_dest = marketplace::voices_dir().join(format!("{vid}.onnx.json"));
+                    res = marketplace::download_with_progress(&c, &cfg_dest, |_, _| {}).await;
+                }
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = ui_bg.upgrade() {
+                        ui.set_download_active(false);
+                        match res {
+                            Ok(()) => ui.set_market_status(SharedString::from(format!("Installed voice {vid}"))),
+                            Err(e) => ui.set_market_status(SharedString::from(e)),
+                        }
+                    }
+                });
+            });
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_delete_voice(move |id, engine| {
+            let vid = id.to_string();
+            let eng = engine.to_string();
+            let res = marketplace::delete_voice_pack(&vid, &eng);
+            if let Some(ui) = ui_weak.upgrade() {
+                match res {
+                    Ok(()) => ui.set_market_status(SharedString::from(format!("Deleted voice {vid}"))),
+                    Err(e) => ui.set_market_status(SharedString::from(e)),
+                }
+            }
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        let player = tts_player.clone();
+        ui.on_preview_voice(move |id, engine| {
+            if engine.as_str() == "Piper CPU" {
+                player.speak_async(
+                    "Hi! I am your Orator companion. Ready to practice together?".to_string(),
+                    id.to_string(),
+                    Some(ui_weak.clone()),
+                );
             }
         });
     }
@@ -300,7 +668,7 @@ fn main() -> Result<()> {
             player.speak_async(
                 "Hello! I am Orator, your local language tutor. How are you today?".to_string(),
                 voice,
-                None,
+                Some(ui_weak.clone()),
             );
         });
     }
@@ -322,7 +690,7 @@ fn main() -> Result<()> {
         ui.on_ui_language_changed(move |lang| {
             let label = lang.to_string();
             if let Some(ui) = ui_weak.upgrade() {
-                ui.global::<I18n>().set_lang(resolve_i18n_code(&label));
+                i18n::apply_locale(&ui, &label);
             }
             if let Ok(mut s) = st.lock() {
                 s.ui_language = label;
@@ -400,7 +768,7 @@ fn main() -> Result<()> {
         let st = ui_settings.clone();
         ui.on_voice_changed(move |voice| {
             if let Some(ui) = ui_weak.upgrade() {
-                ui.set_live_caption(SharedString::from(format!("Selected voice: {voice}")));
+                ui.set_tutor_transcript(SharedString::from(format!("Selected voice: {voice}")));
             }
             if let Ok(mut s) = st.lock() {
                 s.voice = voice.to_string();
@@ -529,7 +897,7 @@ fn main() -> Result<()> {
                 player.stop_now();
                 ui.set_call_mic_level(0.0);
                 ui.set_call_phase(SharedString::from("IDLE"));
-                ui.set_live_caption(SharedString::from(
+                ui.set_tutor_transcript(SharedString::from(
                     "Call paused. Press Start Call to resume or Evaluate Session for feedback.",
                 ));
                 return;
@@ -548,7 +916,7 @@ fn main() -> Result<()> {
 
             ignore_flag.store(false, Ordering::SeqCst);
             ui.set_call_phase(SharedString::from("TUTOR"));
-            ui.set_live_caption(SharedString::from(format!(
+            ui.set_tutor_transcript(SharedString::from(format!(
                 "Connected on {selected_mic} (RNNoise 48 kHz). Starting tutor greeting..."
             )));
 
@@ -645,7 +1013,7 @@ fn main() -> Result<()> {
                                             if let Some(ui) = ui_b.upgrade() {
                                                 ui.set_call_phase(SharedString::from("HEARING"));
                                                 ui.set_call_mic_level(lvl);
-                                                ui.set_live_caption(SharedString::from(
+                                                ui.set_tutor_transcript(SharedString::from(
                                                     "Listening to you...",
                                                 ));
                                             }
@@ -685,7 +1053,7 @@ fn main() -> Result<()> {
                                             if let Some(ui) = ui_cap.upgrade() {
                                                 ui.set_call_phase(SharedString::from("STT"));
                                                 ui.set_call_mic_level(0.0);
-                                                ui.set_live_caption(SharedString::from(
+                                                ui.set_tutor_transcript(SharedString::from(
                                                     "Transcribing your voice...",
                                                 ));
                                             }
@@ -698,11 +1066,11 @@ fn main() -> Result<()> {
                                                     info!(transcript = %text, "Whisper transcription ready");
                                                     ply_res.stop_now();
                                                     ign_res.store(false, Ordering::SeqCst);
-                                                    let shown = format!("You: {text}");
+                                                    let user_said = text.clone();
                                                     let _ = slint::invoke_from_event_loop(move || {
                                                         if let Some(ui) = ui_res.upgrade() {
                                                             ui.set_call_phase(SharedString::from("THINKING"));
-                                                            ui.set_live_caption(SharedString::from(shown));
+                                                            ui.set_user_transcript(SharedString::from(user_said));
                                                         }
                                                     });
                                                     let _ = tx_send
@@ -766,7 +1134,7 @@ fn main() -> Result<()> {
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_show_report(false);
                 ui.set_is_busy(false);
-                ui.set_live_caption(SharedString::from(
+                ui.set_tutor_transcript(SharedString::from(
                     "Press Start Call to begin your speaking session.",
                 ));
             }
@@ -793,7 +1161,7 @@ fn main() -> Result<()> {
                     let cap = current_reply.clone();
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(ui) = ui_handle.upgrade() {
-                            ui.set_live_caption(SharedString::from(cap));
+                            ui.set_tutor_transcript(SharedString::from(cap));
                         }
                     });
                 }
@@ -805,7 +1173,7 @@ fn main() -> Result<()> {
                     let cap = current_reply.clone();
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(ui) = ui_handle.upgrade() {
-                            ui.set_live_caption(SharedString::from(cap));
+                            ui.set_tutor_transcript(SharedString::from(cap));
                         }
                     });
                 }

@@ -1,5 +1,6 @@
 import { ScrollView, ComboBox } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { I18n } from "../i18n.slint";
 
 component ThemeSwatch inherits Rectangle {
     in property <string> name;
@@ -97,19 +98,19 @@ export component SettingsView inherits ScrollView {
 
         HorizontalLayout {
             alignment: space-between;
-            Text { text: "Settings, Audio & Voices"; color: Theme.text-primary; font-size: 20px; font-weight: 600; vertical-alignment: center; }
+            Text { text: I18n.set-title; color: Theme.text-primary; font-size: 20px; font-weight: 600; vertical-alignment: center; }
             Rectangle {
                 width: 150px; height: 34px; border-radius: Theme.radius-md;
                 background: ref-btn.has-hover ? Theme.bg-hover : Theme.bg-surface;
                 border-width: 1px; border-color: Theme.border-subtle;
-                Text { text: "Refresh Devices"; color: Theme.accent; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                Text { text: I18n.set-refresh; color: Theme.accent; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                 ref-btn := TouchArea { clicked => { root.refresh-hardware(); } }
             }
         }
 
         VerticalLayout {
             spacing: 10px;
-            Text { text: "INTERFACE THEME"; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+            Text { text: I18n.set-sec-theme; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
             HorizontalLayout {
                 spacing: 12px;
                 ThemeSwatch { horizontal-stretch: 1; name: "Aurora Teal"; preview-bg: #0b1215; preview-accent: #10b981; selected: Theme.active-theme == 0; clicked => { Theme.active-theme = 0; } }
@@ -120,7 +121,7 @@ export component SettingsView inherits ScrollView {
 
         VerticalLayout {
             spacing: 10px;
-            Text { text: "LANGUAGES (INDEPENDENT UI VS PRACTICE)"; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+            Text { text: I18n.set-sec-lang; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
 
             Rectangle {
                 height: 66px; border-radius: Theme.radius-md; background: Theme.bg-surface; border-width: 1px; border-color: Theme.border-subtle;
@@ -128,8 +129,8 @@ export component SettingsView inherits ScrollView {
                     padding-left: 16px; padding-right: 16px; spacing: 16px;
                     VerticalLayout {
                         horizontal-stretch: 1; alignment: center; min-width: 0px;
-                        Text { text: "App Interface Language"; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
-                        Text { text: "Controls menus and labels (independent from the language you practice)"; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                        Text { text: I18n.set-app-lang; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
+                        Text { text: I18n.set-app-lang-desc; color: Theme.text-muted; font-size: 11px; overflow: elide; }
                     }
                     ComboBox {
                         width: 280px; y: 15px; height: 36px;
@@ -140,28 +141,12 @@ export component SettingsView inherits ScrollView {
                 }
             }
 
-            Rectangle {
-                height: 66px; border-radius: Theme.radius-md; background: Theme.bg-surface; border-width: 1px; border-color: Theme.border-subtle;
-                HorizontalLayout {
-                    padding-left: 16px; padding-right: 16px; spacing: 16px;
-                    VerticalLayout {
-                        horizontal-stretch: 1; alignment: center; min-width: 0px;
-                        Text { text: "Practice Language & Accent"; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
-                        Text { text: "Target dialect for your tutor sessions and Overview profile"; color: Theme.text-muted; font-size: 11px; overflow: elide; }
-                    }
-                    ComboBox {
-                        width: 280px; y: 15px; height: 36px;
-                        model: ["English (US)", "English (UK)", "English (AU)"];
-                        current-value <=> root.selected-accent;
-                        selected(v) => { root.accent-changed(v); }
-                    }
-                }
-            }
+
         }
 
         VerticalLayout {
             spacing: 10px;
-            Text { text: "AUDIO HARDWARE, RNNOISE DSP & BARGE-IN"; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+            Text { text: I18n.set-sec-audio; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
 
             Rectangle {
                 height: 116px; border-radius: Theme.radius-md; background: Theme.bg-surface; border-width: 1px; border-color: Theme.border-subtle;
@@ -173,8 +158,8 @@ export component SettingsView inherits ScrollView {
                         spacing: 16px;
                         VerticalLayout {
                             horizontal-stretch: 1; alignment: center; min-width: 0px;
-                            Text { text: "Microphone (Input Device)"; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
-                            Text { text: "Click Test Mic and toggle RNNoise below to compare fan noise suppression live"; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                            Text { text: I18n.set-mic; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
+                            Text { text: I18n.set-mic-desc; color: Theme.text-muted; font-size: 11px; overflow: elide; }
                         }
                         ComboBox {
                             width: 280px; height: 36px;
@@ -191,7 +176,7 @@ export component SettingsView inherits ScrollView {
                             width: 112px; height: 32px; border-radius: Theme.radius-sm;
                             background: root.testing-mic ? Theme.danger : mic-test-btn.has-hover ? Theme.accent-hover : Theme.accent;
                             Text {
-                                text: root.testing-mic ? "Stop Test" : "Test Mic";
+                                text: root.testing-mic ? I18n.set-stop-test : I18n.set-test-mic;
                                 color: #ffffff; font-size: 12px; font-weight: 600;
                                 horizontal-alignment: center; vertical-alignment: center;
                             }
@@ -222,8 +207,8 @@ export component SettingsView inherits ScrollView {
                     padding-left: 16px; padding-right: 16px; spacing: 16px;
                     VerticalLayout {
                         horizontal-stretch: 1; alignment: center; min-width: 0px;
-                        Text { text: "Neural Noise Suppression (RNNoise)"; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
-                        Text { text: "Removes fan wind, hum, and static at 48 kHz using built-in neural DSP"; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                        Text { text: I18n.set-rnnoise; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
+                        Text { text: I18n.set-rnnoise-desc; color: Theme.text-muted; font-size: 11px; overflow: elide; }
                     }
                     TogglePill {
                         y: 17px;
@@ -239,8 +224,8 @@ export component SettingsView inherits ScrollView {
                     padding-left: 16px; padding-right: 16px; spacing: 16px;
                     VerticalLayout {
                         horizontal-stretch: 1; alignment: center; min-width: 0px;
-                        Text { text: "Voice Interruption (Barge-in)"; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
-                        Text { text: "Interrupt the tutor mid-sentence by speaking naturally (best with headphones)"; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                        Text { text: I18n.set-bargein; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
+                        Text { text: I18n.set-bargein-desc; color: Theme.text-muted; font-size: 11px; overflow: elide; }
                     }
                     TogglePill {
                         y: 17px;
@@ -256,14 +241,14 @@ export component SettingsView inherits ScrollView {
                     padding-left: 16px; padding-right: 16px; spacing: 12px;
                     VerticalLayout {
                         horizontal-stretch: 1; alignment: center; min-width: 0px;
-                        Text { text: "Headphones / Speakers (Output Device)"; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
-                        Text { text: "Play a gentle chime to confirm audio reaches your headset"; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                        Text { text: I18n.set-speakers; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
+                        Text { text: I18n.set-speakers-desc; color: Theme.text-muted; font-size: 11px; overflow: elide; }
                     }
                     Rectangle {
                         width: 112px; height: 36px; y: 16px; border-radius: Theme.radius-sm;
                         background: spk-btn.has-hover ? Theme.bg-hover : Theme.bg-surface-alt;
                         border-width: 1px; border-color: Theme.border-subtle;
-                        Text { text: "Test Sound"; color: Theme.accent; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                        Text { text: I18n.set-test-sound; color: Theme.accent; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                         spk-btn := TouchArea { clicked => { root.test-output-audio(); } }
                     }
                     ComboBox {
@@ -278,7 +263,7 @@ export component SettingsView inherits ScrollView {
 
         VerticalLayout {
             spacing: 10px;
-            Text { text: "AI PROVIDER & INSTALLED VOICES"; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+            Text { text: I18n.set-sec-ai; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
 
             Rectangle {
                 height: 66px; border-radius: Theme.radius-md; background: Theme.bg-surface; border-width: 1px; border-color: Theme.border-subtle;
@@ -286,8 +271,8 @@ export component SettingsView inherits ScrollView {
                     padding-left: 16px; padding-right: 16px; spacing: 16px;
                     VerticalLayout {
                         horizontal-stretch: 1; alignment: center; min-width: 0px;
-                        Text { text: "LLM Inference Backend"; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
-                        Text { text: "Switch between local llama.cpp, Ollama, LM Studio, or vLLM"; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                        Text { text: I18n.set-provider; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
+                        Text { text: I18n.set-provider-desc; color: Theme.text-muted; font-size: 11px; overflow: elide; }
                     }
                     ComboBox {
                         width: 280px; y: 15px; height: 36px;
@@ -304,14 +289,14 @@ export component SettingsView inherits ScrollView {
                     padding-left: 16px; padding-right: 16px; spacing: 12px;
                     VerticalLayout {
                         horizontal-stretch: 1; alignment: center; min-width: 0px;
-                        Text { text: "Installed Voice Packs (models/voices/)"; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
-                        Text { text: "Select a voice and click Test Voice to hear it live"; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                        Text { text: I18n.set-voices; color: Theme.text-primary; font-size: 13px; font-weight: 600; }
+                        Text { text: I18n.set-voices-desc; color: Theme.text-muted; font-size: 11px; overflow: elide; }
                     }
                     Rectangle {
                         width: 112px; height: 36px; y: 16px; border-radius: Theme.radius-sm;
                         background: voice-btn.has-hover ? Theme.bg-hover : Theme.bg-surface-alt;
                         border-width: 1px; border-color: Theme.border-subtle;
-                        Text { text: "Test Voice"; color: Theme.accent; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                        Text { text: I18n.set-test-voice; color: Theme.accent; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                         voice-btn := TouchArea { clicked => { root.test-voice-sample(); } }
                     }
                     ComboBox {

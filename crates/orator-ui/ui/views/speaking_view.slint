@@ -1,3 +1,4 @@
+import { ComboBox } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { I18n } from "../i18n.slint";
 
@@ -10,10 +11,14 @@ export component SpeakingView inherits Rectangle {
     in property <bool> show-report: false;
     in property <float> call-mic-level: 0.0;
     in property <string> call-phase: "IDLE";
-    in property <string> live-caption: "Press Start Call to begin your speaking session.";
+    in property <string> user-transcript: "Your words will appear here...";
+    in property <string> tutor-transcript: "Press Start Call to begin your speaking session.";
     in property <string> status-label: "Engine Offline";
     in property <string> report-summary: "";
     in property <string> report-details: "";
+    in property <[string]> available-voices: [];
+    in-out property <string> selected-voice: "";
+    callback voice-changed(string);
 
     callback start-engine();
     callback toggle-call();
@@ -24,7 +29,6 @@ export component SpeakingView inherits Rectangle {
     background: transparent;
     clip: true;
 
-    // Estado 1: Motor apagado o cargando
     if !root.engine-ready : VerticalLayout {
         alignment: center;
         padding: 40px;
@@ -89,10 +93,9 @@ export component SpeakingView inherits Rectangle {
         }
     }
 
-    // Estado 2: Cabina de Llamada de Voz con medidor en vivo
     if root.engine-ready && !root.show-report : VerticalLayout {
         padding: 28px;
-        spacing: 22px;
+        spacing: 20px;
         alignment: space-between;
 
         Rectangle {
@@ -104,16 +107,16 @@ export component SpeakingView inherits Rectangle {
             clip: true;
 
             VerticalLayout {
-                padding: 32px;
+                padding: 28px;
                 spacing: 18px;
                 alignment: center;
 
                 HorizontalLayout {
                     alignment: center;
                     Rectangle {
-                        width: 132px;
-                        height: 132px;
-                        border-radius: 66px;
+                        width: 118px;
+                        height: 118px;
+                        border-radius: 59px;
                         background: root.call-active ? Theme.accent-soft : Theme.bg-canvas;
                         border-width: 3px;
                         border-color: root.call-phase == "HEARING" ? Theme.warning : root.call-active ? Theme.accent : Theme.border-subtle;
@@ -130,48 +133,68 @@ export component SpeakingView inherits Rectangle {
                     }
                 }
 
-                Text {
-                    text: root.call-active ? I18n.call-active : I18n.call-ready;
-                    color: Theme.text-primary;
-                    font-size: 22px;
-                    font-weight: 700;
-                    horizontal-alignment: center;
-                }
-
+                // Dos paneles de transcripción completamente separados (Tutor vs Usuario)
                 HorizontalLayout {
                     alignment: center;
+                    spacing: 16px;
+
                     Rectangle {
-                        width: 640px;
-                        height: 76px;
+                        width: 440px;
+                        min-height: 108px;
                         border-radius: Theme.radius-md;
                         background: Theme.bg-canvas;
                         border-width: 1px;
                         border-color: Theme.border-subtle;
+                        clip: true;
 
-                        Text {
-                            text: root.live-caption;
-                            color: Theme.text-secondary;
-                            font-size: 14px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 6px;
+                            Text { text: I18n.lbl-you-said; color: Theme.warning; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+                            Text {
+                                text: root.user-transcript;
+                                color: Theme.text-primary;
+                                font-size: 14px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 440px;
+                        min-height: 108px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.bg-canvas;
+                        border-width: 1px;
+                        border-color: Theme.accent-soft;
+                        clip: true;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 6px;
+                            Text { text: I18n.lbl-tutor; color: Theme.accent; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+                            Text {
+                                text: root.tutor-transcript;
+                                color: Theme.text-secondary;
+                                font-size: 14px;
+                                wrap: word-wrap;
+                            }
                         }
                     }
                 }
 
-                // Barras de voz en tiempo real durante la llamada
                 if root.call-active : HorizontalLayout {
                     alignment: center;
                     Rectangle {
                         width: 360px;
-                        height: 20px;
+                        height: 18px;
                         background: transparent;
                         HorizontalLayout {
                             spacing: 4px;
                             for idx in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] : Rectangle {
                                 horizontal-stretch: 1;
                                 height: 10px;
-                                y: 5px;
+                                y: 4px;
                                 border-radius: 3px;
                                 background: root.call-mic-level * 20 > idx
                                     ? (idx > 15 ? Theme.danger : idx > 11 ? Theme.warning : Theme.success)
@@ -209,10 +232,17 @@ export component SpeakingView inherits Rectangle {
                 Text { text: I18n.btn-evaluate; color: Theme.success; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
                 eval-btn := TouchArea { enabled: !root.is-busy; clicked => { root.finish-session(); } }
             }
+
+            ComboBox {
+                width: 220px;
+                height: 44px;
+                model: root.available-voices;
+                current-value <=> root.selected-voice;
+                selected(v) => { root.voice-changed(v); }
+            }
         }
     }
 
-    // Estado 3: Reporte Post-Sesión
     if root.engine-ready && root.show-report : VerticalLayout {
         padding: 28px;
         spacing: 16px;

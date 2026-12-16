@@ -6,6 +6,8 @@ import { HomeView } from "views/home_view.slint";
 import { SpeakingView } from "views/speaking_view.slint";
 import { PlaceholderModuleView } from "views/modules_view.slint";
 import { SettingsView } from "views/settings_view.slint";
+import { MarketplaceView, MarketModelItem, MarketQuantItem, ReadmeBlockItem, MarketVoiceItem } from "views/marketplace_view.slint";
+export { MarketModelItem, MarketQuantItem, ReadmeBlockItem, MarketVoiceItem }
 
 component TopNavPill inherits Rectangle {
     in property <string> label;
@@ -58,7 +60,19 @@ export component AppWindow inherits Window {
     in-out property <string> language-label: "English (US)";
     in-out property <string> level-label: "CEFR A0";
     in-out property <string> status-label: "Engine Offline";
-    in-out property <string> live-caption: "Press Start Call to begin your speaking session.";
+    in-out property <string> user-transcript: "Your words will appear here...";
+    in-out property <string> tutor-transcript: "Press Start Call to begin your speaking session.";
+    in-out property <string> market-status: "Ready — Managed installs in models/llm/ and models/voices/";
+    in property <[MarketModelItem]> market-models: [];
+    in property <[MarketVoiceItem]> market-voices: [];
+    in-out property <bool> download-active: false;
+    in-out property <float> download-progress: 0.0;
+    in-out property <string> download-label: "";
+    in-out property <bool> show-model-detail: false;
+    in-out property <string> detail-repo-id: "";
+    in-out property <string> detail-stats: "";
+    in property <[ReadmeBlockItem]> detail-blocks: [];
+    in property <[MarketQuantItem]> detail-quants: [];
     in-out property <string> report-summary: "";
     in-out property <string> report-details: "";
     in-out property <string> user-initials: "FF";
@@ -90,6 +104,15 @@ export component AppWindow inherits Window {
     callback mute-changed(bool);
     callback noise-suppression-changed(bool);
     callback barge-in-changed(bool);
+    callback search-models(string);
+    callback download-model(string, string);
+    callback download-voice(string, string, string, string);
+    callback open-model-detail(string);
+    callback close-model-detail();
+    callback delete-model(string);
+    callback delete-voice(string, string);
+    callback preview-voice(string, string);
+    callback filter-voices(string, string);
 
     VerticalLayout {
         Rectangle {
@@ -132,6 +155,7 @@ export component AppWindow inherits Window {
                         TopNavPill { label: I18n.nav-reading; active: root.active-nav == 3; clicked => { root.active-nav = 3; } }
                         TopNavPill { label: I18n.nav-library; active: root.active-nav == 4; clicked => { root.active-nav = 4; } }
                         TopNavPill { label: I18n.nav-progress; active: root.active-nav == 5; clicked => { root.active-nav = 5; } }
+                        TopNavPill { label: I18n.nav-hub; active: root.active-nav == 7; clicked => { root.active-nav = 7; } }
                         TopNavPill { label: I18n.nav-settings; active: root.active-nav == 6; clicked => { root.active-nav = 6; } }
                     }
                 }
@@ -245,7 +269,8 @@ export component AppWindow inherits Window {
                 show-report: root.show-report;
                 call-mic-level: root.call-mic-level;
                 call-phase: root.call-phase;
-                live-caption: root.live-caption;
+                user-transcript: root.user-transcript;
+                tutor-transcript: root.tutor-transcript;
                 status-label: root.status-label;
                 report-summary: root.report-summary;
                 report-details: root.report-details;
@@ -253,6 +278,9 @@ export component AppWindow inherits Window {
                 toggle-call => { root.toggle-call(); }
                 toggle-mute => { root.mic-muted = !root.mic-muted; root.mute-changed(root.mic-muted); }
                 finish-session => { root.finish-session(); }
+                available-voices: root.available-voices;
+                selected-voice <=> root.selected-voice;
+                voice-changed(v) => { root.voice-changed(v); }
                 new-session => { root.new-session(); }
             }
 
@@ -282,6 +310,29 @@ export component AppWindow inherits Window {
                 title: "Progress & FSRS Analytics";
                 subtitle: "Track genuine memory stability, error reduction, and vocabulary mastery without artificial streaks.";
                 icon: Icons.chart;
+            }
+
+            if root.active-nav == 7 : MarketplaceView {
+                market-status: root.market-status;
+                download-active: root.download-active;
+                download-progress: root.download-progress;
+                download-label: root.download-label;
+                models: root.market-models;
+                show-model-detail: root.show-model-detail;
+                detail-repo-id: root.detail-repo-id;
+                detail-stats: root.detail-stats;
+                detail-blocks: root.detail-blocks;
+                detail-quants: root.detail-quants;
+                voices: root.market-voices;
+                search-models(q) => { root.search-models(q); }
+                open-model-detail(r) => { root.open-model-detail(r); }
+                close-model-detail => { root.close-model-detail(); }
+                download-model(u, f) => { root.download-model(u, f); }
+                delete-model(f) => { root.delete-model(f); }
+                download-voice(id, eng, u, c) => { root.download-voice(id, eng, u, c); }
+                delete-voice(id, eng) => { root.delete-voice(id, eng); }
+                preview-voice(id, eng) => { root.preview-voice(id, eng); }
+                filter-voices(g, e) => { root.filter-voices(g, e); }
             }
 
             if root.active-nav == 6 : SettingsView {
