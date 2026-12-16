@@ -57,7 +57,7 @@ impl NeuralDenoiser {
                 let vad_prob = self.state.process_frame(&mut out_buf, &in_buf);
 
                 let mut samples_16k = Vec::with_capacity(RNNOISE_FRAME_SIZE / 3);
-                for tri in out_buf.chunks_exact(3) {
+                for tri in out_buf.as_chunks::<3>().0 {
                     let avg = (tri[0] + tri[1] + tri[2]) / (3.0 * PCM_SCALE);
                     samples_16k.push(avg.clamp(-1.0, 1.0));
                 }
@@ -72,7 +72,7 @@ impl NeuralDenoiser {
                 });
             } else {
                 let mut samples_16k = Vec::with_capacity(RNNOISE_FRAME_SIZE / 3);
-                for tri in chunk.chunks_exact(3) {
+                for tri in chunk.as_chunks::<3>().0 {
                     let avg = (tri[0] + tri[1] + tri[2]) / 3.0;
                     samples_16k.push(avg.clamp(-1.0, 1.0));
                 }

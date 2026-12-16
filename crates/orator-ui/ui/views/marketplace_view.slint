@@ -1,0 +1,436 @@
+import { ScrollView, LineEdit } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export struct MarketModelItem {
+    repo-id: string,
+    author: string,
+    downloads: string,
+    likes: string,
+    tags: string,
+}
+
+export struct MarketQuantItem {
+    filename: string,
+    quant: string,
+    bits-label: string,
+    disk-label: string,
+    vram-label: string,
+    download-url: string,
+    installed: bool,
+}
+
+export struct ReadmeBlockItem {
+    kind: string,
+    text: string,
+}
+
+export struct MarketVoiceItem {
+    id: string,
+    name: string,
+    engine: string,
+    style-tag: string,
+    accent: string,
+    gender: string,
+    description: string,
+    download-url: string,
+    config-url: string,
+    has-preview: bool,
+    installed: bool,
+}
+
+export component MarketplaceView inherits ScrollView {
+    in-out property <int> active-tab: 0;
+    in-out property <string> search-query: "";
+    in-out property <string> gender-filter: "All";
+    in-out property <string> engine-filter: "All";
+
+    in property <string> market-status: "Ready";
+    in property <bool> download-active: false;
+    in property <float> download-progress: 0.0;
+    in property <string> download-label: "";
+
+    in property <[MarketModelItem]> models: [];
+    in property <bool> show-model-detail: false;
+    in property <string> detail-repo-id: "";
+    in property <string> detail-stats: "";
+    in property <[ReadmeBlockItem]> detail-blocks: [];
+    in property <[MarketQuantItem]> detail-quants: [];
+
+    in property <[MarketVoiceItem]> voices: [];
+
+    callback search-models(string);
+    callback open-model-detail(string);
+    callback close-model-detail();
+    callback download-model(string, string);
+    callback delete-model(string);
+    callback download-voice(string, string, string, string);
+    callback delete-voice(string, string);
+    callback preview-voice(string, string);
+    callback filter-voices(string, string);
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 18px;
+        alignment: start;
+
+        HorizontalLayout {
+            alignment: space-between;
+            VerticalLayout {
+                spacing: 4px;
+                Text { text: "Models & Voices Hub"; color: Theme.text-primary; font-size: 20px; font-weight: 700; }
+                Text { text: root.market-status; color: Theme.text-muted; font-size: 12px; }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                Rectangle {
+                    width: 140px; height: 36px; border-radius: 18px;
+                    background: root.active-tab == 0 ? Theme.accent : Theme.bg-surface;
+                    border-width: 1px; border-color: Theme.border-subtle;
+                    Text { text: "LLM Models"; color: root.active-tab == 0 ? #ffffff : Theme.text-secondary; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    TouchArea { clicked => { root.active-tab = 0; } }
+                }
+                Rectangle {
+                    width: 140px; height: 36px; border-radius: 18px;
+                    background: root.active-tab == 1 ? Theme.accent : Theme.bg-surface;
+                    border-width: 1px; border-color: Theme.border-subtle;
+                    Text { text: "Voices"; color: root.active-tab == 1 ? #ffffff : Theme.text-secondary; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    TouchArea { clicked => { root.active-tab = 1; } }
+                }
+            }
+        }
+
+        if root.download-active : Rectangle {
+            height: 58px;
+            border-radius: Theme.radius-md;
+            background: Theme.bg-surface;
+            border-width: 1px;
+            border-color: Theme.accent;
+
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                Text { text: root.download-label; color: Theme.text-primary; font-size: 12px; font-weight: 600; }
+                Rectangle {
+                    height: 8px;
+                    border-radius: 4px;
+                    background: Theme.bg-canvas;
+                    clip: true;
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width * root.download-progress;
+                        height: 100%;
+                        border-radius: 4px;
+                        background: Theme.accent;
+                    }
+                }
+            }
+        }
+
+        if root.active-tab == 0 && !root.show-model-detail : VerticalLayout {
+            spacing: 14px;
+
+            LineEdit {
+                height: 40px;
+                text <=> root.search-query;
+                placeholder-text: "Search Hugging Face GGUF models (e.g. gemma, dolphin, qwen, llama)...";
+                edited(q) => { root.search-models(q); }
+                accepted(q) => { root.search-models(q); }
+            }
+
+            for m in root.models : Rectangle {
+                min-height: 78px;
+                border-radius: Theme.radius-md;
+                background: card-t.has-hover ? Theme.bg-hover : Theme.bg-surface;
+                border-width: 1px;
+                border-color: card-t.has-hover ? Theme.accent : Theme.border-subtle;
+
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 16px;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        min-width: 0px;
+                        Text { text: m.repo-id; color: Theme.text-primary; font-size: 14px; font-weight: 700; overflow: elide; }
+                        Text { text: m.tags; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: m.downloads + " downloads"; color: Theme.text-secondary; font-size: 12px; font-weight: 600; horizontal-alignment: right; }
+                        Text { text: m.likes + " likes  •  View quants"; color: Theme.accent; font-size: 11px; horizontal-alignment: right; }
+                    }
+                }
+
+                card-t := TouchArea {
+                    clicked => { root.open-model-detail(m.repo-id); }
+                }
+            }
+        }
+
+        if root.active-tab == 0 && root.show-model-detail : VerticalLayout {
+            spacing: 16px;
+
+            HorizontalLayout {
+                spacing: 12px;
+                Rectangle {
+                    width: 96px; height: 34px; border-radius: Theme.radius-sm;
+                    background: back-t.has-hover ? Theme.bg-hover : Theme.bg-surface;
+                    border-width: 1px; border-color: Theme.border-subtle;
+                    Text { text: "← Back"; color: Theme.text-primary; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    back-t := TouchArea { clicked => { root.close-model-detail(); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Text { text: root.detail-repo-id; color: Theme.text-primary; font-size: 17px; font-weight: 700; }
+                    Text { text: root.detail-stats; color: Theme.text-muted; font-size: 12px; }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 8px;
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    Text { width: 72px; text: "BITS"; color: Theme.text-muted; font-size: 10px; font-weight: 700; }
+                    Text { width: 78px; text: "QUANT"; color: Theme.text-muted; font-size: 10px; font-weight: 700; }
+                    Text { horizontal-stretch: 1; text: "FILE (SORTED LOW -> HIGH BITS)"; color: Theme.text-muted; font-size: 10px; font-weight: 700; }
+                    Text { width: 84px; text: "DISK SIZE"; color: Theme.text-muted; font-size: 10px; font-weight: 700; horizontal-alignment: right; }
+                    Text { width: 92px; text: "EST. VRAM"; color: Theme.text-muted; font-size: 10px; font-weight: 700; horizontal-alignment: right; }
+                    Text { width: 108px; text: "ACTION"; color: Theme.text-muted; font-size: 10px; font-weight: 700; horizontal-alignment: center; }
+                }
+
+                for q in root.detail-quants : Rectangle {
+                    height: 52px;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.bg-surface;
+                    border-width: 1px;
+                    border-color: Theme.border-subtle;
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 12px;
+
+                        Rectangle {
+                            width: 72px; height: 24px; y: 14px; border-radius: 6px; background: Theme.bg-surface-alt;
+                            Text { text: q.bits-label; color: Theme.text-primary; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+
+                        Rectangle {
+                            width: 78px; height: 24px; y: 14px; border-radius: 6px; background: Theme.accent-soft;
+                            Text { text: q.quant; color: Theme.accent; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+
+                        Text {
+                            text: q.filename;
+                            color: Theme.text-primary;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                        }
+
+                        Text {
+                            width: 84px;
+                            text: q.disk-label;
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+
+                        Text {
+                            width: 92px;
+                            text: q.vram-label;
+                            color: Theme.accent;
+                            font-size: 12px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+
+                        if !q.installed : Rectangle {
+                            width: 108px; height: 32px; y: 10px; border-radius: Theme.radius-sm;
+                            background: Theme.accent;
+                            Text { text: "Download"; color: #ffffff; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { clicked => { root.download-model(q.download-url, q.filename); } }
+                        }
+
+                        if q.installed : Rectangle {
+                            width: 108px; height: 32px; y: 10px; border-radius: Theme.radius-sm;
+                            background: Theme.danger;
+                            Text { text: "Delete"; color: #ffffff; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { clicked => { root.delete-model(q.filename); } }
+                        }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 8px;
+                Text { text: "MODEL CARD OVERVIEW"; color: Theme.text-muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+                Rectangle {
+                    border-radius: Theme.radius-md;
+                    background: Theme.bg-surface;
+                    border-width: 1px;
+                    border-color: Theme.border-subtle;
+
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 8px;
+
+                        for b in root.detail-blocks : HorizontalLayout {
+                            spacing: 8px;
+                            if b.kind == "bullet" : Text {
+                                text: "•";
+                                color: Theme.accent;
+                                font-size: 14px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: b.text;
+                                color: b.kind == "h1" || b.kind == "h2" ? Theme.text-primary : Theme.text-secondary;
+                                font-size: b.kind == "h1" ? 16px : b.kind == "h2" ? 14px : 13px;
+                                font-weight: b.kind == "h1" || b.kind == "h2" ? 700 : 400;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.active-tab == 1 : VerticalLayout {
+            spacing: 14px;
+
+            HorizontalLayout {
+                spacing: 24px;
+
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text { text: "GENDER:"; color: Theme.text-muted; font-size: 10px; font-weight: 700; vertical-alignment: center; }
+                    for g in ["All", "Female", "Male"] : Rectangle {
+                        width: g == "All" ? 92px : 78px; height: 30px; border-radius: 15px;
+                        background: root.gender-filter == g ? Theme.accent : Theme.bg-surface;
+                        border-width: 1px; border-color: Theme.border-subtle;
+                        Text {
+                            text: g == "All" ? "All Genders" : g;
+                            color: root.gender-filter == g ? #ffffff : Theme.text-secondary;
+                            font-size: 11px; font-weight: 600;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
+                        TouchArea {
+                            clicked => {
+                                root.gender-filter = g;
+                                root.filter-voices(root.gender-filter, root.engine-filter);
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { width: 1px; height: 22px; y: 4px; background: Theme.border-subtle; }
+
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text { text: "ENGINE:"; color: Theme.text-muted; font-size: 10px; font-weight: 700; vertical-alignment: center; }
+                    for eng in ["All", "Orpheus-TTS", "Kokoro-82M", "Piper CPU"] : Rectangle {
+                        width: eng == "All" ? 94px : 102px; height: 30px; border-radius: 15px;
+                        background: root.engine-filter == eng ? Theme.accent-soft : Theme.bg-surface;
+                        border-width: 1px; border-color: root.engine-filter == eng ? Theme.accent : Theme.border-subtle;
+                        Text {
+                            text: eng == "All" ? "All Engines" : eng;
+                            color: root.engine-filter == eng ? Theme.accent : Theme.text-secondary;
+                            font-size: 11px; font-weight: 600;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
+                        TouchArea {
+                            clicked => {
+                                root.engine-filter = eng;
+                                root.filter-voices(root.gender-filter, root.engine-filter);
+                            }
+                        }
+                    }
+                }
+            }
+
+            for v in root.voices : Rectangle {
+                min-height: 86px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-surface;
+                border-width: 1px;
+                border-color: Theme.border-subtle;
+
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 14px;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        min-width: 0px;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { text: v.name; color: Theme.text-primary; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+                            Rectangle {
+                                width: 88px; height: 22px; border-radius: 6px; background: Theme.accent-soft;
+                                Text { text: v.engine; color: Theme.accent; font-size: 10px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            Rectangle {
+                                width: 74px; height: 22px; border-radius: 6px; background: Theme.bg-surface-alt;
+                                Text { text: v.style-tag; color: Theme.text-primary; font-size: 10px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            Rectangle {
+                                width: 58px; height: 22px; border-radius: 6px; background: Theme.bg-surface-alt;
+                                Text { text: v.gender; color: Theme.text-secondary; font-size: 10px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                            Rectangle {
+                                width: 52px; height: 22px; border-radius: 6px; background: Theme.bg-surface-alt;
+                                Text { text: v.accent; color: Theme.text-muted; font-size: 10px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                        }
+                        Text { text: v.description; color: Theme.text-secondary; font-size: 12px; wrap: word-wrap; }
+                    }
+
+                    if v.has-preview : Rectangle {
+                        width: 104px; height: 34px; y: 10px; border-radius: Theme.radius-sm;
+                        background: Theme.bg-surface-alt;
+                        border-width: 1px; border-color: Theme.border-subtle;
+                        Text {
+                            text: "Preview";
+                            color: Theme.accent;
+                            font-size: 11px; font-weight: 600;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
+                        TouchArea {
+                            clicked => { root.preview-voice(v.id, v.engine); }
+                        }
+                    }
+
+                    if !v.installed : Rectangle {
+                        width: 104px; height: 34px; y: 10px; border-radius: Theme.radius-sm;
+                        background: Theme.accent;
+                        Text { text: "Install"; color: #ffffff; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                        TouchArea { clicked => { root.download-voice(v.id, v.engine, v.download-url, v.config-url); } }
+                    }
+
+                    if v.installed : Rectangle {
+                        width: 104px; height: 34px; y: 10px; border-radius: Theme.radius-sm;
+                        background: Theme.danger;
+                        Text { text: "Delete"; color: #ffffff; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                        TouchArea { clicked => { root.delete-voice(v.id, v.engine); } }
+                    }
+                }
+            }
+        }
+    }
+}

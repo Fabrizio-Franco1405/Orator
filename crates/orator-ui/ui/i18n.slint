@@ -1,24 +1,47 @@
 export global I18n {
-    // "es" | "en-GB" | "en-US"
-    in-out property <string> lang: "en-US";
-
-    out property <string> nav-overview: lang == "es" ? "Inicio" : "Overview";
-    out property <string> nav-speaking: lang == "es" ? "Llamada" : "Speaking";
-    out property <string> nav-listening: lang == "es" ? "Escucha" : "Listening";
-    out property <string> nav-reading: lang == "es" ? "Lectura" : "Reading";
-    out property <string> nav-library: lang == "es" ? "Biblioteca" : "Library";
-    out property <string> nav-progress: lang == "es" ? "Progreso" : "Progress";
-    out property <string> nav-settings: lang == "es" ? "Ajustes" : "Settings";
-
-    out property <string> engine-on: lang == "es" ? "Motor ON" : "Engine ON";
-    out property <string> engine-start: lang == "es" ? "Iniciar Motor" : "Start Engine";
-    out property <string> engine-loading: lang == "es" ? "Cargando..." : "Loading...";
-
-    out property <string> call-active: lang == "es" ? "Sesión de Voz Activa" : "Speaking Session Active";
-    out property <string> call-ready: lang == "es" ? "Listo para Llamada de Voz" : "Ready for Voice Call";
-    out property <string> btn-start-call: lang == "es" ? "Iniciar Llamada" : "Start Call";
-    out property <string> btn-end-call: lang == "es" ? "Colgar" : "End Call";
-    out property <string> btn-mute: lang == "es" ? "Silenciar" : "Mute Mic";
-    out property <string> btn-unmute: lang == "es" ? "Activar Mic" : "Unmute Mic";
-    out property <string> btn-evaluate: lang == "es" ? "Evaluar Sesión" : "Evaluate Session";
+    in-out property <string> nav-overview: "Overview";
+    in-out property <string> nav-speaking: "Speaking";
+    in-out property <string> nav-listening: "Listening";
+    in-out property <string> nav-reading: "Reading";
+    in-out property <string> nav-library: "Library";
+    in-out property <string> nav-progress: "Progress";
+    in-out property <string> nav-hub: "Hub";
+    in-out property <string> nav-settings: "Settings";
+    in-out property <string> engine-on: "Engine ON";
+    in-out property <string> engine-start: "Start Engine";
+    in-out property <string> engine-loading: "Loading...";
+    in-out property <string> call-active: "Speaking Session Active";
+    in-out property <string> call-ready: "Ready for Voice Call";
+    in-out property <string> btn-start-call: "Start Call";
+    in-out property <string> btn-end-call: "End Call";
+    in-out property <string> btn-mute: "Mute Mic";
+    in-out property <string> btn-unmute: "Unmute Mic";
+    in-out property <string> btn-evaluate: "Evaluate Session";
+    in-out property <string> lbl-you-said: "YOU SAID";
+    in-out property <string> lbl-tutor: "TUTOR";
+    in-out property <string> lbl-voice: "Voice";
+    in-out property <string> set-title: "Settings, Audio & Voices";
+    in-out property <string> set-refresh: "Refresh Devices";
+    in-out property <string> set-sec-theme: "INTERFACE THEME";
+    in-out property <string> set-sec-lang: "INTERFACE LANGUAGE";
+    in-out property <string> set-app-lang: "App Interface Language";
+    in-out property <string> set-app-lang-desc: "Controls menus and labels across the application";
+    in-out property <string> set-sec-audio: "AUDIO HARDWARE, RNNOISE DSP & BARGE-IN";
+    in-out property <string> set-mic: "Microphone (Input Device)";
+    in-out property <string> set-mic-desc: "Click Test Mic and toggle RNNoise below to compare fan noise suppression live";
+    in-out property <string> set-test-mic: "Test Mic";
+    in-out property <string> set-stop-test: "Stop Test";
+    in-out property <string> set-rnnoise: "Neural Noise Suppression (RNNoise)";
+    in-out property <string> set-rnnoise-desc: "Removes fan wind, hum, and static at 48 kHz using built-in neural DSP";
+    in-out property <string> set-bargein: "Voice Interruption (Barge-in)";
+    in-out property <string> set-bargein-desc: "Interrupt the tutor mid-sentence by speaking naturally (best with headphones)";
+    in-out property <string> set-speakers: "Headphones / Speakers (Output Device)";
+    in-out property <string> set-speakers-desc: "Play a gentle chime to confirm audio reaches your headset";
+    in-out property <string> set-test-sound: "Test Sound";
+    in-out property <string> set-sec-ai: "AI PROVIDER & INSTALLED VOICES";
+    in-out property <string> set-provider: "LLM Inference Backend";
+    in-out property <string> set-provider-desc: "Switch between local llama.cpp, Ollama, LM Studio, or vLLM";
+    in-out property <string> set-voices: "Installed Voice Packs (models/voices/)";
+    in-out property <string> set-voices-desc: "Select a voice and click Test Voice to hear it live";
+    in-out property <string> set-test-voice: "Test Voice";
 }
