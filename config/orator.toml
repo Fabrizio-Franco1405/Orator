@@ -1,0 +1,25 @@
+[session]
+target_language = "en"
+accent = "en-US"
+user_level = "A0"
+
+[llm]
+provider = "llama_cpp"
+base_url = "http://127.0.0.1:8080/v1"
+model = "local-model"
+temperature = 0.6
+max_tokens = 256
+timeout_ms = 15000
+
+[audio]
+input_sample_rate = 16000
+output_sample_rate = 24000
+vad_silence_ms = 350
+
+[memory]
+db_path = "data/orator.db"
+context_messages_limit = 20
+
+[server]
+host = "0.0.0.0"
+port = 3000

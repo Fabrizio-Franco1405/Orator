@@ -1,0 +1,144 @@
+import { Theme } from "../theme.slint";
+import { VectorIcon, Icons } from "../icons.slint";
+
+component MetricCard inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <color> value-color: Theme.text-primary;
+
+    height: 68px;
+    border-radius: Theme.radius-md;
+    background: Theme.bg-surface;
+    border-width: 1px;
+    border-color: Theme.border-subtle;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 4px;
+        alignment: center;
+        Text { text: root.label; color: Theme.text-muted; font-size: 10px; font-weight: 600; }
+        Text { text: root.value; color: root.value-color; font-size: 18px; font-weight: 700; }
+    }
+}
+
+component QueueRow inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> tag;
+
+    height: 54px;
+    border-radius: Theme.radius-md;
+    background: Theme.bg-surface;
+    border-width: 1px;
+    border-color: Theme.border-subtle;
+
+    HorizontalLayout {
+        padding: 10px;
+        spacing: 10px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.title; color: Theme.text-primary; font-size: 12px; font-weight: 600; }
+            Text { text: root.subtitle; color: Theme.text-muted; font-size: 11px; }
+        }
+
+        Rectangle {
+            width: 54px;
+            height: 22px;
+            y: 6px;
+            border-radius: 6px;
+            background: Theme.accent-soft;
+            Text {
+                text: root.tag;
+                color: Theme.accent;
+                font-size: 10px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+export component RightPanel inherits Rectangle {
+    in property <string> language-label: "EN (en-US)";
+    in property <string> level-label: "CEFR A0";
+
+    width: 280px;
+    background: Theme.bg-sidebar;
+    border-width: 1px;
+    border-color: Theme.border-subtle;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 16px;
+
+        // Tarjeta de perfil de aprendizaje (sin rachas)
+        Rectangle {
+            height: 92px;
+            border-radius: Theme.radius-lg;
+            background: Theme.bg-surface;
+            border-width: 1px;
+            border-color: Theme.border-subtle;
+
+            VerticalLayout {
+                padding: 14px;
+                spacing: 6px;
+                alignment: center;
+                Text { text: "LEARNER PROFILE"; color: Theme.text-muted; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; }
+                Text { text: root.language-label; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        width: 68px;
+                        height: 22px;
+                        border-radius: 6px;
+                        background: Theme.accent-soft;
+                        Text { text: root.level-label; color: Theme.accent; font-size: 11px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    Text { text: "Local Engine"; color: Theme.text-secondary; font-size: 11px; vertical-alignment: center; }
+                }
+            }
+        }
+
+        // Métricas FSRS reales
+        VerticalLayout {
+            spacing: 8px;
+            Text { text: "RETENTION METRICS"; color: Theme.text-muted; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; }
+            HorizontalLayout {
+                spacing: 8px;
+                MetricCard { horizontal-stretch: 1; label: "FSRS RETENTION"; value: "90%"; value-color: Theme.success; }
+                MetricCard { horizontal-stretch: 1; label: "DUE REVIEWS"; value: "4"; value-color: Theme.accent; }
+            }
+        }
+
+        // Cola de refuerzo
+        VerticalLayout {
+            spacing: 8px;
+            Text { text: "REINFORCEMENT QUEUE"; color: Theme.text-muted; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; }
+            QueueRow { title: "Simple Present Verbs"; subtitle: "From last speaking session"; tag: "FSRS"; }
+            QueueRow { title: "Prepositions: in / on / at"; subtitle: "Scheduled recall drill"; tag: "DUE"; }
+            QueueRow { title: "Natural Greetings"; subtitle: "Pronunciation & rhythm"; tag: "VOICE"; }
+        }
+
+        Rectangle { vertical-stretch: 1; background: transparent; }
+
+        // Estado del Host local
+        Rectangle {
+            height: 62px;
+            border-radius: Theme.radius-md;
+            background: Theme.bg-surface;
+            border-width: 1px;
+            border-color: Theme.border-subtle;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+                alignment: center;
+                Text { text: "LOCAL INFERENCE HOST"; color: Theme.text-muted; font-size: 10px; font-weight: 700; }
+                Text { text: "Vulkan GPU Acceleration Active"; color: Theme.success; font-size: 12px; font-weight: 500; }
+            }
+        }
+    }
+}

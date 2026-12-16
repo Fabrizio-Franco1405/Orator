@@ -1,0 +1,249 @@
+import { Theme } from "../theme.slint";
+import { I18n } from "../i18n.slint";
+
+export component SpeakingView inherits Rectangle {
+    in property <bool> engine-ready: false;
+    in property <bool> engine-loading: false;
+    in property <bool> call-active: false;
+    in property <bool> mic-muted: false;
+    in property <bool> is-busy: false;
+    in property <bool> show-report: false;
+    in property <float> call-mic-level: 0.0;
+    in property <string> call-phase: "IDLE";
+    in property <string> live-caption: "Press Start Call to begin your speaking session.";
+    in property <string> status-label: "Engine Offline";
+    in property <string> report-summary: "";
+    in property <string> report-details: "";
+
+    callback start-engine();
+    callback toggle-call();
+    callback toggle-mute();
+    callback finish-session();
+    callback new-session();
+
+    background: transparent;
+    clip: true;
+
+    // Estado 1: Motor apagado o cargando
+    if !root.engine-ready : VerticalLayout {
+        alignment: center;
+        padding: 40px;
+
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 480px;
+                height: 224px;
+                border-radius: Theme.radius-xl;
+                background: Theme.bg-surface;
+                border-width: 1px;
+                border-color: Theme.border-subtle;
+
+                VerticalLayout {
+                    padding: 28px;
+                    spacing: 14px;
+                    alignment: center;
+
+                    Text {
+                        text: root.engine-loading ? "Loading Local AI Model..." : "Local AI Engine is Offline";
+                        color: Theme.text-primary;
+                        font-size: 20px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: root.engine-loading
+                            ? "Allocating GPU layers via Vulkan. Voice sessions will unlock automatically once ready."
+                            : "Start the local engine to load the language model into VRAM. Closing Orator releases VRAM automatically.";
+                        color: Theme.text-secondary;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 196px;
+                            height: 42px;
+                            border-radius: Theme.radius-md;
+                            background: root.engine-loading ? Theme.bg-surface-alt : start-btn.has-hover ? Theme.accent-hover : Theme.accent;
+
+                            Text {
+                                text: root.engine-loading ? "Please wait..." : "Start Local Engine";
+                                color: #ffffff;
+                                font-size: 13px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            start-btn := TouchArea {
+                                enabled: !root.engine-loading;
+                                clicked => { root.start-engine(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Estado 2: Cabina de Llamada de Voz con medidor en vivo
+    if root.engine-ready && !root.show-report : VerticalLayout {
+        padding: 28px;
+        spacing: 22px;
+        alignment: space-between;
+
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: Theme.radius-xl;
+            background: @linear-gradient(145deg, Theme.bg-surface 0%, Theme.bg-surface-alt 100%);
+            border-width: 1px;
+            border-color: root.call-active ? Theme.accent : Theme.border-subtle;
+            clip: true;
+
+            VerticalLayout {
+                padding: 32px;
+                spacing: 18px;
+                alignment: center;
+
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 132px;
+                        height: 132px;
+                        border-radius: 66px;
+                        background: root.call-active ? Theme.accent-soft : Theme.bg-canvas;
+                        border-width: 3px;
+                        border-color: root.call-phase == "HEARING" ? Theme.warning : root.call-active ? Theme.accent : Theme.border-subtle;
+
+                        Text {
+                            text: root.call-active ? root.call-phase : "IDLE";
+                            color: root.call-phase == "HEARING" ? Theme.warning : root.call-active ? Theme.accent : Theme.text-muted;
+                            font-size: 13px;
+                            font-weight: 700;
+                            letter-spacing: 1.5px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                Text {
+                    text: root.call-active ? I18n.call-active : I18n.call-ready;
+                    color: Theme.text-primary;
+                    font-size: 22px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 640px;
+                        height: 76px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.bg-canvas;
+                        border-width: 1px;
+                        border-color: Theme.border-subtle;
+
+                        Text {
+                            text: root.live-caption;
+                            color: Theme.text-secondary;
+                            font-size: 14px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                // Barras de voz en tiempo real durante la llamada
+                if root.call-active : HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 360px;
+                        height: 20px;
+                        background: transparent;
+                        HorizontalLayout {
+                            spacing: 4px;
+                            for idx in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] : Rectangle {
+                                horizontal-stretch: 1;
+                                height: 10px;
+                                y: 5px;
+                                border-radius: 3px;
+                                background: root.call-mic-level * 20 > idx
+                                    ? (idx > 15 ? Theme.danger : idx > 11 ? Theme.warning : Theme.success)
+                                    : Theme.bg-canvas;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 14px;
+
+            Rectangle {
+                width: 136px; height: 44px; border-radius: 22px;
+                background: root.mic-muted ? Theme.danger : Theme.bg-surface;
+                border-width: 1px; border-color: Theme.border-subtle;
+                Text { text: root.mic-muted ? I18n.btn-unmute : I18n.btn-mute; color: #ffffff; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { clicked => { root.toggle-mute(); } }
+            }
+
+            Rectangle {
+                width: 170px; height: 44px; border-radius: 22px;
+                background: root.call-active ? Theme.danger : call-btn.has-hover ? Theme.accent-hover : Theme.accent;
+                Text { text: root.call-active ? I18n.btn-end-call : I18n.btn-start-call; color: #ffffff; font-size: 14px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                call-btn := TouchArea { clicked => { root.toggle-call(); } }
+            }
+
+            Rectangle {
+                width: 160px; height: 44px; border-radius: 22px;
+                background: eval-btn.has-hover ? Theme.bg-hover : Theme.bg-surface;
+                border-width: 1px; border-color: Theme.border-subtle;
+                Text { text: I18n.btn-evaluate; color: Theme.success; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                eval-btn := TouchArea { enabled: !root.is-busy; clicked => { root.finish-session(); } }
+            }
+        }
+    }
+
+    // Estado 3: Reporte Post-Sesión
+    if root.engine-ready && root.show-report : VerticalLayout {
+        padding: 28px;
+        spacing: 16px;
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.bg-surface;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.border-subtle;
+            clip: true;
+
+            VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                alignment: start;
+                Text { text: "POST-SESSION EVALUATION"; color: Theme.accent; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+                Text { text: root.report-summary; color: Theme.text-primary; font-size: 14px; wrap: word-wrap; }
+                Rectangle { height: 1px; background: Theme.border-subtle; }
+                Text { text: "CORRECTIONS & STUDY PLAN"; color: Theme.success; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+                Text { text: root.report-details; color: Theme.text-secondary; font-size: 13px; wrap: word-wrap; }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            Rectangle {
+                width: 170px; height: 40px; border-radius: Theme.radius-md; background: Theme.accent;
+                Text { text: "Return to Call Studio"; color: #ffffff; font-size: 13px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { clicked => { root.new-session(); } }
+            }
+        }
+    }
+}

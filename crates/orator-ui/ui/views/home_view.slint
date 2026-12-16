@@ -1,0 +1,245 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { VectorIcon, Icons } from "../icons.slint";
+
+component ScenarioCard inherits Rectangle {
+    in property <string> title;
+    in property <string> description;
+    in property <string> level;
+    in property <color> grad-start;
+    in property <color> grad-end;
+    callback start-clicked();
+
+    height: 186px;
+    border-radius: Theme.radius-lg;
+    background: touch.has-hover ? Theme.bg-hover : Theme.bg-surface;
+    clip: true;
+
+    animate background { duration: 150ms; }
+
+    VerticalLayout {
+        Rectangle {
+            height: 76px;
+            background: @linear-gradient(135deg, root.grad-start 0%, root.grad-end 100%);
+            HorizontalLayout {
+                padding: 16px;
+                alignment: space-between;
+                Rectangle {
+                    width: 56px; height: 24px; border-radius: 12px; background: #00000044;
+                    Text { text: root.level; color: #ffffff; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                }
+                Rectangle {
+                    width: 32px; height: 32px; border-radius: 16px; background: #ffffff22;
+                    VectorIcon { path-data: Icons.play; icon-color: #ffffff; size: 16px; }
+                }
+            }
+        }
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 6px;
+            Text { text: root.title; color: Theme.text-primary; font-size: 15px; font-weight: 700; }
+            Text { text: root.description; color: Theme.text-secondary; font-size: 12px; wrap: word-wrap; }
+        }
+    }
+
+    // Borde completo en capa superior: nunca se corta a la mitad
+    Rectangle {
+        border-radius: Theme.radius-lg;
+        border-width: touch.has-hover ? 2px : 1px;
+        border-color: touch.has-hover ? Theme.accent : Theme.border-subtle;
+        background: transparent;
+        animate border-color { duration: 150ms; }
+    }
+
+    touch := TouchArea { clicked => { root.start-clicked(); } }
+}
+
+component SkillTile inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> icon;
+    in property <string> tag;
+    callback clicked();
+
+    height: 98px;
+    border-radius: Theme.radius-lg;
+    background: touch.has-hover ? Theme.bg-hover : Theme.bg-surface;
+    clip: true;
+    animate background { duration: 150ms; }
+
+    HorizontalLayout {
+        padding: 18px;
+        spacing: 16px;
+        Rectangle {
+            width: 48px; height: 48px; y: 7px; border-radius: 14px; background: Theme.accent-soft;
+            VectorIcon { path-data: root.icon; icon-color: Theme.accent; size: 22px; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1; alignment: center; spacing: 4px; min-width: 0px;
+            Text { text: root.title; color: Theme.text-primary; font-size: 15px; font-weight: 700; }
+            Text { text: root.subtitle; color: Theme.text-secondary; font-size: 12px; overflow: elide; }
+        }
+        Rectangle {
+            width: 68px; height: 26px; y: 18px; border-radius: 13px; background: Theme.bg-surface-alt;
+            Text { text: root.tag; color: Theme.accent; font-size: 10px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+
+    Rectangle {
+        border-radius: Theme.radius-lg;
+        border-width: touch.has-hover ? 2px : 1px;
+        border-color: touch.has-hover ? Theme.accent : Theme.border-subtle;
+        background: transparent;
+        animate border-color { duration: 150ms; }
+    }
+
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component HomeView inherits ScrollView {
+    in property <string> language-label: "English (US)";
+    in property <string> level-label: "CEFR A0";
+
+    callback open-speaking();
+    callback open-listening();
+    callback open-reading();
+
+    VerticalLayout {
+        padding: 28px;
+        spacing: 24px;
+        alignment: start;
+
+        // Bento superior: Hero de Speaking + Resumen FSRS real (sin rachas)
+        HorizontalLayout {
+            spacing: 20px;
+
+            Rectangle {
+                horizontal-stretch: 2;
+                height: 204px;
+                border-radius: Theme.radius-xl;
+                background: @linear-gradient(125deg, Theme.hero-start 0%, Theme.hero-end 100%);
+                clip: true;
+
+                HorizontalLayout {
+                    padding: 28px;
+                    spacing: 20px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 10px;
+                        Text { text: "IMMERSIVE VOICE STUDIO"; color: #ffffffaa; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; }
+                        Text { text: "Speak naturally. Learn from every conversation."; color: #ffffff; font-size: 26px; font-weight: 700; wrap: word-wrap; }
+                        Text { text: "Persistent memory across days, real-time pacing, and automatic FSRS reinforcement."; color: #ffffffcc; font-size: 13px; wrap: word-wrap; }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 174px; height: 48px; border-radius: 24px;
+                            background: hero-btn.has-hover ? #ffffff : #ffffffeb;
+                            HorizontalLayout {
+                                alignment: center; spacing: 8px;
+                                VectorIcon { path-data: Icons.mic; icon-color: #0b1215; size: 18px; y: 15px; }
+                                Text { text: "Enter Call"; color: #0b1215; font-size: 14px; font-weight: 700; vertical-alignment: center; }
+                            }
+                            hero-btn := TouchArea { clicked => { root.open-speaking(); } }
+                        }
+                    }
+                }
+            }
+
+            // Tarjeta compacta de progreso real
+            Rectangle {
+                width: 310px;
+                height: 204px;
+                border-radius: Theme.radius-xl;
+                background: Theme.bg-surface;
+                border-width: 1px;
+                border-color: Theme.border-subtle;
+                clip: true;
+
+                VerticalLayout {
+                    padding: 22px;
+                    spacing: 12px;
+                    Text { text: "YOUR LEARNING PULSE"; color: Theme.text-muted; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: root.language-label; color: Theme.text-primary; font-size: 16px; font-weight: 700; }
+                        Rectangle {
+                            width: 68px; height: 24px; border-radius: 12px; background: Theme.accent-soft;
+                            Text { text: root.level-label; color: Theme.accent; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Rectangle {
+                            horizontal-stretch: 1; height: 74px; border-radius: Theme.radius-md; background: Theme.bg-surface-alt;
+                            VerticalLayout {
+                                padding: 12px; alignment: center; spacing: 2px;
+                                Text { text: "RETENTION"; color: Theme.text-muted; font-size: 10px; font-weight: 700; }
+                                Text { text: "90%"; color: Theme.success; font-size: 22px; font-weight: 700; }
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1; height: 74px; border-radius: Theme.radius-md; background: Theme.bg-surface-alt;
+                            VerticalLayout {
+                                padding: 12px; alignment: center; spacing: 2px;
+                                Text { text: "FSRS DUE"; color: Theme.text-muted; font-size: 10px; font-weight: 700; }
+                                Text { text: "4"; color: Theme.accent; font-size: 22px; font-weight: 700; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Carrusel de escenarios con hover completo
+        VerticalLayout {
+            spacing: 14px;
+            Text { text: "Featured Speaking Scenarios"; color: Theme.text-primary; font-size: 17px; font-weight: 700; }
+            HorizontalLayout {
+                spacing: 16px;
+                ScenarioCard {
+                    horizontal-stretch: 1; title: "Daily Foundations";
+                    description: "Guided introductions, routines, and essential phrases for absolute beginners.";
+                    level: "A0-A1"; grad-start: #0f766e; grad-end: #134e4a;
+                    start-clicked => { root.open-speaking(); }
+                }
+                ScenarioCard {
+                    horizontal-stretch: 1; title: "Workplace & Interviews";
+                    description: "Structured technical and behavioral dialogue with clarity corrections.";
+                    level: "B1-B2"; grad-start: #be123c; grad-end: #4c0519;
+                    start-clicked => { root.open-speaking(); }
+                }
+                ScenarioCard {
+                    horizontal-stretch: 1; title: "Travel & Real Life";
+                    description: "Airports, cafes, and spontaneous conversations with regional accents.";
+                    level: "A2-B1"; grad-start: #b45309; grad-end: #451a03;
+                    start-clicked => { root.open-speaking(); }
+                }
+            }
+        }
+
+        // Módulos diarios
+        VerticalLayout {
+            spacing: 14px;
+            Text { text: "Daily Skill Modules"; color: Theme.text-primary; font-size: 17px; font-weight: 700; }
+            HorizontalLayout {
+                spacing: 16px;
+                SkillTile {
+                    horizontal-stretch: 1; title: "Daily Listening";
+                    subtitle: "Multi-accent native audio drills calibrated to your current level.";
+                    icon: Icons.headphones; tag: "AUDIO";
+                    clicked => { root.open-listening(); }
+                }
+                SkillTile {
+                    horizontal-stretch: 1; title: "Daily Reading";
+                    subtitle: "Curated passages and your own imported study documents.";
+                    icon: Icons.book; tag: "TEXT";
+                    clicked => { root.open-reading(); }
+                }
+            }
+        }
+    }
+}

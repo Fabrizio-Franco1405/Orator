@@ -1,0 +1,11 @@
+[package]
+name = "orator-audio"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+cpal.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+nnnoiseless = "0.5"

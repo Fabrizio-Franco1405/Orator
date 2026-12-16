@@ -1,0 +1,32 @@
+export global Theme {
+    // 0 = Aurora Teal (Dark), 1 = Sunset Coral (Warm Dark), 2 = Ivory Studio (Light)
+    in-out property <int> active-theme: 0;
+
+    out property <color> bg-canvas: active-theme == 0 ? #0b1215 : active-theme == 1 ? #150f12 : #f4f3ef;
+    out property <color> bg-elevated: active-theme == 0 ? #111c21 : active-theme == 1 ? #1f161b : #ffffff;
+    out property <color> bg-surface: active-theme == 0 ? #16242b : active-theme == 1 ? #291c23 : #ffffff;
+    out property <color> bg-surface-alt: active-theme == 0 ? #1e3038 : active-theme == 1 ? #36242e : #ebe9e1;
+    out property <color> bg-hover: active-theme == 0 ? #243942 : active-theme == 1 ? #422c38 : #e3e0d6;
+    out property <color> border-subtle: active-theme == 0 ? #233842 : active-theme == 1 ? #402a36 : #dcd8cc;
+
+    out property <color> text-primary: active-theme == 2 ? #16181d : #f1f6f8;
+    out property <color> text-secondary: active-theme == 2 ? #525866 : #9db2bc;
+    out property <color> text-muted: active-theme == 2 ? #828999 : #677d87;
+
+    out property <color> accent: active-theme == 0 ? #10b981 : active-theme == 1 ? #f43f5e : #0d9488;
+    out property <color> accent-hover: active-theme == 0 ? #34d399 : active-theme == 1 ? #fb7185 : #14b8a6;
+    out property <color> accent-soft: active-theme == 0 ? #0f332a : active-theme == 1 ? #421724 : #d9f3ef;
+
+    out property <color> hero-start: active-theme == 0 ? #065f46 : active-theme == 1 ? #9f1239 : #0f766e;
+    out property <color> hero-end: active-theme == 0 ? #0f2933 : active-theme == 1 ? #3b1325 : #134e4a;
+
+    out property <color> success: #10b981;
+    out property <color> warning: #f59e0b;
+    out property <color> danger: #ef4444;
+
+    out property <string> font-family: "Inter";
+    out property <length> radius-sm: 8px;
+    out property <length> radius-md: 12px;
+    out property <length> radius-lg: 18px;
+    out property <length> radius-xl: 24px;
+}

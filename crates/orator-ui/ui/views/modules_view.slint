@@ -1,0 +1,70 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { VectorIcon, Icons } from "../icons.slint";
+
+component ModuleBanner inherits Rectangle {
+    in property <string> badge;
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> icon;
+
+    height: 118px;
+    border-radius: Theme.radius-lg;
+    background: Theme.bg-surface;
+    border-width: 1px;
+    border-color: Theme.border-subtle;
+
+    HorizontalLayout {
+        padding: 20px;
+        spacing: 16px;
+        Rectangle {
+            width: 52px; height: 52px; y: 12px; border-radius: 12px; background: Theme.accent-soft;
+            VectorIcon { path-data: root.icon; icon-color: Theme.accent; size: 24px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            Text { text: root.badge; color: Theme.accent; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+            Text { text: root.title; color: Theme.text-primary; font-size: 18px; font-weight: 600; }
+            Text { text: root.subtitle; color: Theme.text-secondary; font-size: 13px; wrap: word-wrap; }
+        }
+    }
+}
+
+export component PlaceholderModuleView inherits ScrollView {
+    in property <string> badge;
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> icon;
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 18px;
+        alignment: start;
+
+        ModuleBanner { badge: root.badge; title: root.title; subtitle: root.subtitle; icon: root.icon; }
+
+        HorizontalLayout {
+            spacing: 14px;
+            for item in [
+                { t: "Adaptive Difficulty", d: "Automatically calibrated to your CEFR level and recent error patterns." },
+                { t: "Local AI Synthesis", d: "Multi-accent audio and custom study texts generated on your machine." },
+                { t: "FSRS Integration", d: "Every completed exercise updates your long-term retention schedule." }
+            ] : Rectangle {
+                horizontal-stretch: 1;
+                height: 120px;
+                border-radius: Theme.radius-lg;
+                background: Theme.bg-surface;
+                border-width: 1px;
+                border-color: Theme.border-subtle;
+
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 8px;
+                    Text { text: item.t; color: Theme.text-primary; font-size: 14px; font-weight: 600; }
+                    Text { text: item.d; color: Theme.text-secondary; font-size: 12px; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+}

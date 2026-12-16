@@ -1,0 +1,7 @@
+[
+  { "label": "Dev (Build & Run)", "command": "just", "args": ["dev"], "reveal": "always" },
+  { "label": "Dev Release (Build & Run)", "command": "just", "args": ["dev", "release"], "reveal": "always" },
+  { "label": "Build Workspace", "command": "just", "args": ["build"], "reveal": "always" },
+  { "label": "Run Orator CLI", "command": "just", "args": ["run-cli"], "reveal": "always" },
+  { "label": "Check & Test", "command": "just", "args": ["check"], "reveal": "always" }
+]

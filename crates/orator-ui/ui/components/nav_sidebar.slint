@@ -1,0 +1,175 @@
+import { Theme } from "../theme.slint";
+import { VectorIcon, Icons } from "../icons.slint";
+
+component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <string> icon;
+    in property <bool> active: false;
+    in property <string> badge: "";
+    callback clicked();
+
+    height: 40px;
+    border-radius: Theme.radius-md;
+    background: active ? Theme.accent-soft : touch.has-hover ? Theme.bg-hover : transparent;
+    clip: true;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        alignment: start;
+
+        Rectangle {
+            width: 3px;
+            height: 18px;
+            y: 11px;
+            border-radius: 2px;
+            background: root.active ? Theme.accent : transparent;
+        }
+
+        VectorIcon {
+            path-data: root.icon;
+            icon-color: root.active ? Theme.accent : Theme.text-secondary;
+            size: 18px;
+            y: 11px;
+        }
+
+        Text {
+            text: root.label;
+            color: root.active ? Theme.text-primary : Theme.text-secondary;
+            font-size: 13px;
+            font-weight: root.active ? 600 : 500;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
+
+        if root.badge != "" : Rectangle {
+            width: 34px;
+            height: 20px;
+            y: 10px;
+            border-radius: 10px;
+            background: Theme.bg-surface-alt;
+            Text {
+                text: root.badge;
+                color: Theme.accent;
+                font-size: 9px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component NavSidebar inherits Rectangle {
+    in-out property <int> active-nav: 0;
+    in property <bool> engine-ready: false;
+    in property <bool> engine-loading: false;
+    in property <string> status-label: "Engine Offline";
+    in-out property <bool> mic-muted: false;
+    callback toggle-engine();
+
+    width: 244px;
+    background: Theme.bg-sidebar;
+    border-width: 1px;
+    border-color: Theme.border-subtle;
+    clip: true;
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            padding-bottom: 14px;
+            spacing: 10px;
+            alignment: start;
+
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: 8px;
+                background: @linear-gradient(135deg, Theme.accent 0%, Theme.hero-start 100%);
+                VectorIcon { path-data: Icons.mic; icon-color: #ffffff; size: 17px; }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Text { text: "ORATOR"; color: Theme.text-primary; font-size: 16px; font-weight: 700; letter-spacing: 1.4px; }
+                Text { text: "LANGUAGE STUDIO"; color: Theme.text-muted; font-size: 9px; font-weight: 600; letter-spacing: 0.8px; }
+            }
+        }
+
+        Text { text: "PRACTICE"; color: Theme.text-muted; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+        NavItem { label: "Overview"; icon: Icons.home; active: root.active-nav == 0; clicked => { root.active-nav = 0; } }
+        NavItem { label: "Speaking Call"; icon: Icons.mic; active: root.active-nav == 1; badge: root.engine-ready ? "ON" : ""; clicked => { root.active-nav = 1; } }
+        NavItem { label: "Daily Listening"; icon: Icons.headphones; active: root.active-nav == 2; clicked => { root.active-nav = 2; } }
+        NavItem { label: "Daily Reading"; icon: Icons.book; active: root.active-nav == 3; clicked => { root.active-nav = 3; } }
+
+        Rectangle { height: 10px; background: transparent; }
+        Text { text: "SYSTEM"; color: Theme.text-muted; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+        NavItem { label: "Resource Library"; icon: Icons.folder; active: root.active-nav == 4; clicked => { root.active-nav = 4; } }
+        NavItem { label: "Progress & FSRS"; icon: Icons.chart; active: root.active-nav == 5; clicked => { root.active-nav = 5; } }
+        NavItem { label: "Settings & Voices"; icon: Icons.settings; active: root.active-nav == 6; clicked => { root.active-nav = 6; } }
+
+        Rectangle { vertical-stretch: 1; background: transparent; }
+
+        // Control de Motor Local + VRAM
+        Rectangle {
+            height: 86px;
+            border-radius: Theme.radius-lg;
+            background: Theme.bg-surface;
+            border-width: 1px;
+            border-color: Theme.border-subtle;
+            clip: true;
+
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        width: 8px;
+                        height: 8px;
+                        y: 4px;
+                        border-radius: 4px;
+                        background: root.engine-ready ? Theme.success : root.engine-loading ? Theme.warning : Theme.danger;
+                    }
+                    Text {
+                        text: root.status-label;
+                        color: Theme.text-primary;
+                        font-size: 11px;
+                        font-weight: 600;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                    }
+                }
+
+                Rectangle {
+                    height: 32px;
+                    border-radius: Theme.radius-sm;
+                    background: root.engine-ready ? Theme.bg-surface-alt : eng-touch.has-hover ? Theme.accent-hover : Theme.accent;
+
+                    Text {
+                        text: root.engine-loading ? "Loading Model..." : root.engine-ready ? "Stop Engine (Free VRAM)" : "Start Local Engine";
+                        color: #ffffff;
+                        font-size: 11px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    eng-touch := TouchArea {
+                        enabled: !root.engine-loading;
+                        clicked => { root.toggle-engine(); }
+                    }
+                }
+            }
+        }
+    }
+}

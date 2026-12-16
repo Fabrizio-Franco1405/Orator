@@ -1,0 +1,315 @@
+import { Theme } from "theme.slint";
+import { I18n } from "i18n.slint";
+export { Theme, I18n }
+import { Icons, VectorIcon } from "icons.slint";
+import { HomeView } from "views/home_view.slint";
+import { SpeakingView } from "views/speaking_view.slint";
+import { PlaceholderModuleView } from "views/modules_view.slint";
+import { SettingsView } from "views/settings_view.slint";
+
+component TopNavPill inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 36px;
+    border-radius: 18px;
+    background: active ? Theme.accent : touch.has-hover ? Theme.bg-hover : transparent;
+    animate background { duration: 140ms; }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        Text {
+            text: root.label;
+            color: root.active ? #ffffff : Theme.text-secondary;
+            font-size: 13px;
+            font-weight: root.active ? 700 : 500;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component AppWindow inherits Window {
+    title: "Orator — Language Studio";
+    min-width: 1280px;
+    min-height: 768px;
+    preferred-width: 1366px;
+    preferred-height: 820px;
+    background: Theme.bg-canvas;
+    default-font-family: Theme.font-family;
+
+    in-out property <int> active-nav: 0;
+    in-out property <bool> engine-ready: false;
+    in-out property <bool> engine-loading: false;
+    in-out property <bool> call-active: false;
+    in-out property <bool> mic-muted: false;
+    in-out property <bool> is-busy: false;
+    in-out property <bool> show-report: false;
+    in-out property <bool> testing-mic: false;
+    in-out property <bool> noise-suppression: true;
+    in-out property <bool> barge-in: true;
+    in-out property <float> mic-level: 0.0;
+    in-out property <float> call-mic-level: 0.0;
+
+    in-out property <string> call-phase: "IDLE";
+    in-out property <string> language-label: "English (US)";
+    in-out property <string> level-label: "CEFR A0";
+    in-out property <string> status-label: "Engine Offline";
+    in-out property <string> live-caption: "Press Start Call to begin your speaking session.";
+    in-out property <string> report-summary: "";
+    in-out property <string> report-details: "";
+    in-out property <string> user-initials: "FF";
+    in-out property <string> error-banner: "";
+    in-out property <string> selected-input: "";
+    in-out property <string> selected-output: "";
+    in-out property <string> selected-voice: "";
+    in-out property <string> selected-ui-language: "System Default (OS)";
+
+    in property <[string]> input-devices: [];
+    in property <[string]> output-devices: [];
+    in property <[string]> available-voices: [];
+
+    callback toggle-engine();
+    callback toggle-call();
+    callback finish-session();
+    callback new-session();
+    callback provider-changed(string);
+    callback accent-changed(string);
+    callback voice-changed(string);
+    callback refresh-hardware();
+    callback input-device-changed(string);
+    callback output-device-changed(string);
+    callback theme-changed(int);
+    callback toggle-mic-test();
+    callback test-output-audio();
+    callback test-voice-sample();
+    callback ui-language-changed(string);
+    callback mute-changed(bool);
+    callback noise-suppression-changed(bool);
+    callback barge-in-changed(bool);
+
+    VerticalLayout {
+        Rectangle {
+            height: 68px;
+            background: Theme.bg-elevated;
+            border-width: 1px;
+            border-color: Theme.border-subtle;
+
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                spacing: 16px;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Rectangle {
+                        width: 36px; height: 36px; y: 16px; border-radius: 12px;
+                        background: @linear-gradient(135deg, Theme.accent 0%, Theme.hero-start 100%);
+                        VectorIcon { path-data: Icons.mic; icon-color: #ffffff; size: 18px; }
+                    }
+                    Text { text: "Orator"; color: Theme.text-primary; font-size: 19px; font-weight: 700; vertical-alignment: center; }
+                }
+
+                Rectangle {
+                    height: 44px;
+                    y: 12px;
+                    border-radius: 22px;
+                    background: Theme.bg-canvas;
+                    border-width: 1px;
+                    border-color: Theme.border-subtle;
+
+                    HorizontalLayout {
+                        padding: 4px;
+                        spacing: 4px;
+                        TopNavPill { label: I18n.nav-overview; active: root.active-nav == 0; clicked => { root.active-nav = 0; } }
+                        TopNavPill { label: I18n.nav-speaking; active: root.active-nav == 1; clicked => { root.active-nav = 1; } }
+                        TopNavPill { label: I18n.nav-listening; active: root.active-nav == 2; clicked => { root.active-nav = 2; } }
+                        TopNavPill { label: I18n.nav-reading; active: root.active-nav == 3; clicked => { root.active-nav = 3; } }
+                        TopNavPill { label: I18n.nav-library; active: root.active-nav == 4; clicked => { root.active-nav = 4; } }
+                        TopNavPill { label: I18n.nav-progress; active: root.active-nav == 5; clicked => { root.active-nav = 5; } }
+                        TopNavPill { label: I18n.nav-settings; active: root.active-nav == 6; clicked => { root.active-nav = 6; } }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: end;
+
+                    Rectangle {
+                        height: 36px;
+                        y: 16px;
+                        border-radius: 18px;
+                        background: root.engine-ready ? Theme.accent-soft : eng-pill.has-hover ? Theme.bg-hover : Theme.bg-surface-alt;
+                        border-width: 1px;
+                        border-color: root.engine-ready ? Theme.accent : Theme.border-subtle;
+
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 8px; height: 8px; y: 14px; border-radius: 4px;
+                                background: root.engine-ready ? Theme.success : root.engine-loading ? Theme.warning : Theme.danger;
+                            }
+                            Text {
+                                text: root.engine-loading ? I18n.engine-loading : root.engine-ready ? I18n.engine-on : I18n.engine-start;
+                                color: Theme.text-primary;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        eng-pill := TouchArea {
+                            enabled: !root.engine-loading;
+                            clicked => { root.toggle-engine(); }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 36px; height: 36px; y: 16px; border-radius: 18px;
+                        background: theme-btn.has-hover ? Theme.bg-hover : Theme.bg-surface-alt;
+                        border-width: 1px; border-color: Theme.border-subtle;
+                        VectorIcon { path-data: Icons.palette; icon-color: Theme.accent; size: 16px; }
+                        theme-btn := TouchArea {
+                            clicked => {
+                                Theme.active-theme = Math.mod(Theme.active-theme + 1, 3);
+                                root.theme-changed(Theme.active-theme);
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 36px; height: 36px; y: 16px; border-radius: 18px;
+                        background: @linear-gradient(135deg, Theme.accent 0%, Theme.hero-start 100%);
+                        Text { text: root.user-initials; color: #ffffff; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+            }
+        }
+
+        if root.error-banner != "" : Rectangle {
+            height: 42px;
+            background: #45121d;
+            border-width: 1px;
+            border-color: Theme.danger;
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                alignment: space-between;
+                Text {
+                    text: root.error-banner;
+                    color: #ffdce3;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                }
+                Text {
+                    text: "Dismiss";
+                    color: #ffffff;
+                    font-size: 12px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    TouchArea { clicked => { root.error-banner = ""; } }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            min-width: 0px;
+            background: Theme.bg-canvas;
+            clip: true;
+
+            if root.active-nav == 0 : HomeView {
+                language-label: root.language-label;
+                level-label: root.level-label;
+                open-speaking => { root.active-nav = 1; }
+                open-listening => { root.active-nav = 2; }
+                open-reading => { root.active-nav = 3; }
+            }
+
+            if root.active-nav == 1 : SpeakingView {
+                engine-ready: root.engine-ready;
+                engine-loading: root.engine-loading;
+                call-active: root.call-active;
+                mic-muted: root.mic-muted;
+                is-busy: root.is-busy;
+                show-report: root.show-report;
+                call-mic-level: root.call-mic-level;
+                call-phase: root.call-phase;
+                live-caption: root.live-caption;
+                status-label: root.status-label;
+                report-summary: root.report-summary;
+                report-details: root.report-details;
+                start-engine => { root.toggle-engine(); }
+                toggle-call => { root.toggle-call(); }
+                toggle-mute => { root.mic-muted = !root.mic-muted; root.mute-changed(root.mic-muted); }
+                finish-session => { root.finish-session(); }
+                new-session => { root.new-session(); }
+            }
+
+            if root.active-nav == 2 : PlaceholderModuleView {
+                badge: "AUDIO COMPREHENSION";
+                title: "Daily Listening Studio";
+                subtitle: "Train ear comprehension with multi-accent local speech synthesis and dictation checks.";
+                icon: Icons.headphones;
+            }
+
+            if root.active-nav == 3 : PlaceholderModuleView {
+                badge: "READING COMPREHENSION";
+                title: "Daily Reading Desk";
+                subtitle: "Read level-calibrated articles, highlight unfamiliar vocabulary, and send terms directly to FSRS.";
+                icon: Icons.book;
+            }
+
+            if root.active-nav == 4 : PlaceholderModuleView {
+                badge: "STUDY MATERIALS";
+                title: "Resource Library";
+                subtitle: "Organize AI-generated guides alongside your own imported documents and notes.";
+                icon: Icons.folder;
+            }
+
+            if root.active-nav == 5 : PlaceholderModuleView {
+                badge: "SPACED REPETITION";
+                title: "Progress & FSRS Analytics";
+                subtitle: "Track genuine memory stability, error reduction, and vocabulary mastery without artificial streaks.";
+                icon: Icons.chart;
+            }
+
+            if root.active-nav == 6 : SettingsView {
+                input-devices: root.input-devices;
+                output-devices: root.output-devices;
+                available-voices: root.available-voices;
+                selected-input <=> root.selected-input;
+                selected-output <=> root.selected-output;
+                selected-voice <=> root.selected-voice;
+                selected-ui-language <=> root.selected-ui-language;
+                selected-accent <=> root.language-label;
+                noise-suppression <=> root.noise-suppression;
+                barge-in <=> root.barge-in;
+                testing-mic: root.testing-mic;
+                mic-level: root.mic-level;
+                refresh-hardware => { root.refresh-hardware(); }
+                input-device-changed(d) => { root.input-device-changed(d); }
+                output-device-changed(d) => { root.output-device-changed(d); }
+                provider-changed(p) => { root.provider-changed(p); }
+                accent-changed(a) => { root.accent-changed(a); }
+                voice-changed(v) => { root.voice-changed(v); }
+                ui-language-changed(l) => { root.ui-language-changed(l); }
+                toggle-mic-test => { root.toggle-mic-test(); }
+                test-output-audio => { root.test-output-audio(); }
+                test-voice-sample => { root.test-voice-sample(); }
+                noise-suppression-changed(v) => { root.noise-suppression-changed(v); }
+                barge-in-changed(v) => { root.barge-in-changed(v); }
+            }
+        }
+    }
+}

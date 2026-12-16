@@ -1,0 +1,24 @@
+export global I18n {
+    // "es" | "en-GB" | "en-US"
+    in-out property <string> lang: "en-US";
+
+    out property <string> nav-overview: lang == "es" ? "Inicio" : "Overview";
+    out property <string> nav-speaking: lang == "es" ? "Llamada" : "Speaking";
+    out property <string> nav-listening: lang == "es" ? "Escucha" : "Listening";
+    out property <string> nav-reading: lang == "es" ? "Lectura" : "Reading";
+    out property <string> nav-library: lang == "es" ? "Biblioteca" : "Library";
+    out property <string> nav-progress: lang == "es" ? "Progreso" : "Progress";
+    out property <string> nav-settings: lang == "es" ? "Ajustes" : "Settings";
+
+    out property <string> engine-on: lang == "es" ? "Motor ON" : "Engine ON";
+    out property <string> engine-start: lang == "es" ? "Iniciar Motor" : "Start Engine";
+    out property <string> engine-loading: lang == "es" ? "Cargando..." : "Loading...";
+
+    out property <string> call-active: lang == "es" ? "Sesión de Voz Activa" : "Speaking Session Active";
+    out property <string> call-ready: lang == "es" ? "Listo para Llamada de Voz" : "Ready for Voice Call";
+    out property <string> btn-start-call: lang == "es" ? "Iniciar Llamada" : "Start Call";
+    out property <string> btn-end-call: lang == "es" ? "Colgar" : "End Call";
+    out property <string> btn-mute: lang == "es" ? "Silenciar" : "Mute Mic";
+    out property <string> btn-unmute: lang == "es" ? "Activar Mic" : "Unmute Mic";
+    out property <string> btn-evaluate: lang == "es" ? "Evaluar Sesión" : "Evaluate Session";
+}

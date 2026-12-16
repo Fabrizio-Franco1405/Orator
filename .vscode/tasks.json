@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Dev (Build & Run)", "type": "shell", "command": "just dev", "group": { "kind": "build", "isDefault": true }, "problemMatcher": ["$rustc"] },
+    { "label": "Dev Release (Build & Run)", "type": "shell", "command": "just dev release", "problemMatcher": ["$rustc"] },
+    { "label": "Build Workspace", "type": "shell", "command": "just build", "problemMatcher": ["$rustc"] },
+    { "label": "Run Orator CLI", "type": "shell", "command": "just run-cli", "problemMatcher": ["$rustc"] },
+    { "label": "Check & Test", "type": "shell", "command": "just check", "group": "test", "problemMatcher": ["$rustc"] }
+  ]
+}
